@@ -5,16 +5,6 @@
     "default": true,
     "hint": "docx 嵌入等二次加工场景可在调用时传 send=False"
   },
-  "retain_days": {
-    "type": "int",
-    "description": "PNG 文件保留天数，超过后自动清理",
-    "default": 7
-  },
-  "max_image_width": {
-    "type": "int",
-    "description": "输出图片最大宽度（像素），超出等比缩放",
-    "default": 4000
-  },
   "max_nodes": {
     "type": "int",
     "description": "思维导图与时间线的大纲节点数硬上限，超出拒绝生成",
@@ -22,13 +12,13 @@
   },
   "max_node_chars": {
     "type": "int",
-    "description": "思维导图与时间线的单节点字数硬上限，超出拒绝生成（不静默裁剪）",
+    "description": "思维导图与时间线的单节点字数硬上限，超出拒绝生成",
     "default": 200
   },
   "output_scale": {
     "type": "float",
     "description": "输出分辨率倍数",
     "default": 1,
-    "hint": "觉得图片偏糊就调大；受 max_image_width 上限约束"
+    "hint": "觉得图片偏糊就调大，支持小数"
   }
 }

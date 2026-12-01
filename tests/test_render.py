@@ -57,11 +57,16 @@ def test_timeline_png(tmp_path):
         assert _count_red(im) > 10
 
 
-def test_wide_image_scaled(tmp_path):
+def test_wide_image_keeps_layout_pixels(tmp_path):
     md = (
         "# T"
         + "\n"
         + "\n".join(f"## 很长的分支名称{i} " + "描述" * 30 for i in range(6))
     )
-    rr = _render(md, "tree", tmp_path, max_img_width=600)
-    assert rr.width <= 600
+    fm = FontManager()
+    doc = parse_outline(md)
+    res = build_layout(doc.root, "tree", fm)
+    rr = _render(md, "tree", tmp_path, output_scale=1)
+    assert (rr.width, rr.height) == (res.width, res.height)
+    rr2 = _render(md, "tree", tmp_path, output_scale=2)
+    assert (rr2.width, rr2.height) == (res.width * 2, res.height * 2)

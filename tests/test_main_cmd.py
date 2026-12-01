@@ -14,10 +14,10 @@ class _FakeEvent:
 
 
 @pytest.fixture
-def star(tmp_path, monkeypatch):
+def star(tmp_path, monkeypatch, plugin_config):
     from astrbot_plugin_mindmap.main import MindmapPlugin
 
-    plugin = MindmapPlugin(context=None, config={})
+    plugin = MindmapPlugin(context=None, config=plugin_config)
     monkeypatch.setattr(plugin, "_data_root", lambda: tmp_path / "charts")
     return plugin
 
@@ -73,6 +73,19 @@ async def test_auto_send_controls_only_unset_send(star):
 
 
 @pytest.mark.asyncio
+async def test_send_failure_reports_filename_without_path(star):
+    class _RejectingEvent:
+        async def send(self, chain) -> None:
+            raise RuntimeError("平台拒绝发图")
+
+    result = await star.draw_mindmap(_RejectingEvent(), "# 主题\n- 分支")
+
+    assert "mindmap_" in result
+    assert result.endswith(".png，文件已留存。")
+    assert "/" not in result and "\\" not in result
+
+
+@pytest.mark.asyncio
 async def test_tools_return_specific_input_errors(star):
     table_error = await star.draw_table(_FakeEvent(), "不是表格")
     flow_error = await star.draw_flowchart(
@@ -82,11 +95,3 @@ async def test_tools_return_specific_input_errors(star):
     assert table_error.startswith("表格生成失败：")
     assert flow_error.startswith("流程图生成失败：")
     assert "回环" in flow_error
-
-
-def test_plugin_registers_no_command_handlers():
-    from astrbot_plugin_mindmap.main import MindmapPlugin
-
-    assert not hasattr(MindmapPlugin, "mindmap_command")
-    assert hasattr(MindmapPlugin, "draw_table")
-    assert hasattr(MindmapPlugin, "draw_flowchart")

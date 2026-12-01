@@ -95,10 +95,8 @@ def test_render_real_png_with_wrapped_chinese_text(tmp_path):
         "| 康德 | 通过先验批判考察认识何以可能，并说明经验对象与认识形式之间的关系。 |"
     )
     out_path = tmp_path / "table.png"
-    rr = render_table_png(long_doc, theme, fm, out_path, max_img_width=360)
-    render_table_png(
-        short_doc, theme, fm, tmp_path / "short-table.png", max_img_width=360
-    )
+    rr = render_table_png(long_doc, theme, fm, out_path)
+    render_table_png(short_doc, theme, fm, tmp_path / "short-table.png")
     long_layout_h = _table_cells(long_doc, fm, _column_widths(long_doc, fm))[3]
     short_layout_h = _table_cells(short_doc, fm, _column_widths(short_doc, fm))[3]
 
@@ -138,20 +136,15 @@ def test_title_length_limit():
         validate_table_title("题" * 81)
 
 
-def test_render_respects_max_width_at_output_scale(tmp_path):
+def test_output_scale_sets_pixel_size(tmp_path):
     doc = parse_table(_table(8, 8))
+    fm = FontManager()
     out_path = tmp_path / "wide-table.png"
-    rr = render_table_png(
-        doc,
-        get_theme("朱砂"),
-        FontManager(),
-        out_path,
-        max_img_width=700,
-        output_scale=2,
-    )
+    rr = render_table_png(doc, get_theme("朱砂"), fm, out_path, output_scale=2)
+    layout_w = _table_cells(doc, fm, _column_widths(doc, fm))[2]
 
-    assert rr.width <= 700
+    assert rr.width == 2 * layout_w
     with Image.open(rr.png_path) as image:
         image.load()
         assert image.format == "PNG"
-        assert image.width <= 700
+        assert image.width == 2 * layout_w

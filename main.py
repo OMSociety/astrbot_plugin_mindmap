@@ -35,33 +35,23 @@ from .core.theme import get_theme
 
 PLUGIN_NAME = "mindmap"
 
-DEFAULTS: dict = {
-    "auto_send": True,
-    "retain_days": 7,
-    "max_image_width": 4000,
-    "max_nodes": 200,
-    "max_node_chars": 200,
-    "output_scale": 1,
-}
-
 _DATE_DIR_RE = re.compile(r"^\d{8}$")
+
+_RETAIN_DAYS = 3
 
 
 class MindmapPlugin(Star):
     def __init__(self, context: Context, config: AstrBotConfig | None = None):
         super().__init__(context)
-        self.config = config if isinstance(config, dict) else (config or {})
+        self.config = config if config is not None else {}
         self.fm = FontManager(on_warning=logger.warning)
         self._cleanup_task: asyncio.Task | None = None
 
     # ---------------- 配置 ----------------
 
     def _cfg(self, key: str):
-        try:
-            val = self.config.get(key)  # type: ignore[union-attr]
-        except AttributeError:
-            val = None
-        return DEFAULTS[key] if val is None else val
+        """读取配置；键与默认值由 _conf_schema.json 声明，宿主加载时补齐。"""
+        return self.config[key]
 
     def _data_root(self) -> Path:
         return StarTools.get_data_dir(PLUGIN_NAME) / "mindmap"
@@ -91,11 +81,11 @@ class MindmapPlugin(Star):
             await asyncio.sleep(6 * 3600)
 
     def cleanup_old_images(self) -> int:
-        """删除超过 retain_days 的日期目录，返回删除数。"""
+        """删除超过 _RETAIN_DAYS 天的日期目录，返回删除数。"""
         root = self._data_root()
         if not root.is_dir():
             return 0
-        deadline = datetime.now() - timedelta(days=int(self._cfg("retain_days")))
+        deadline = datetime.now() - timedelta(days=_RETAIN_DAYS)
         removed = 0
         for entry in root.iterdir():
             if not entry.is_dir() or not _DATE_DIR_RE.match(entry.name):
@@ -153,7 +143,6 @@ class MindmapPlugin(Star):
             get_theme(str(theme_name)),
             self.fm,
             out_path,
-            max_img_width=int(self._cfg("max_image_width")),
             output_scale=float(self._cfg("output_scale")),
         )
 
@@ -167,7 +156,7 @@ class MindmapPlugin(Star):
             await event.send(MessageChain([Image(file=str(result.png_path))]))
         except Exception:
             logger.exception("mindmap: 发送图片失败")
-            return f"图已生成但发送失败，文件 {result.png_path}"
+            return f"图已生成但发送失败：{result.png_path.name}，文件已留存。"
         return "[图片已发送]"
 
     # ---------------- LLM 工具 ----------------

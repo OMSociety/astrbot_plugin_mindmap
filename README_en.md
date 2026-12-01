@@ -7,27 +7,12 @@
 **Render material as mind maps, timelines, tables, or basic flowcharts and send it straight to the chat** — Local rendering · Six palettes · CJK line wrapping · HiDPI output
 
 [![Version](https://img.shields.io/github/v/tag/OMSociety/astrbot_plugin_mindmap?label=version&color=blue)](https://github.com/OMSociety/astrbot_plugin_mindmap/releases)
-[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A5v4.13-green.svg)](https://github.com/AstrBotDevs/AstrBot)
+[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-green.svg)](https://github.com/AstrBotDevs/AstrBot)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-orange.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/OMSociety/astrbot_plugin_mindmap)](https://github.com/OMSociety/astrbot_plugin_mindmap/stargazers)
 [![Issues](https://img.shields.io/github/issues/OMSociety/astrbot_plugin_mindmap)](https://github.com/OMSociety/astrbot_plugin_mindmap/issues)
 
 </div>
-
----
-
-## Core features
-
-| Feature | Notes |
-|---------|-------|
-| **Mind maps and timelines** | Trees grow from left to right; timelines alternate along a central spine; long labels wrap |
-| **Markdown tables** | Standard Markdown input with a separate title parameter for comparisons and structured data |
-| **Basic flowcharts** | Vertical or horizontal start, process, decision and end nodes, with sequences, branches and merges |
-| **Six palettes** | Vermilion / Indigo / Pine / Amber / Slate / Violet, or any `#RRGGBB` primary color |
-| **Agent-driven** | Three LLM tools and a bundled skill; the model reads the material, selects a diagram and posts it |
-| **Fully local** | Custom Pillow layout and renderer; no browser, Graphviz or remote rendering service |
-| **CJK typesetting** | Ships Source Han Sans CN and wraps by glyph width — no tofu boxes, no clipping |
-| **HiDPI and retention** | 1x base already equals the old 2x pixels, decimals allowed; PNGs archived by day and auto-cleaned |
 
 ---
 
@@ -57,7 +42,7 @@ The bundled `mindmap` skill teaches the bot to select a diagram type, structure 
 
 ### File retention and reuse
 
-PNGs land in `data/plugin_data/mindmap/mindmap/YYYYmmdd/` and are kept for 7 days by default. Passing `send=False` renders only and returns the path, handy for embedding into docx, PDF or other post-processing.
+PNGs land in `data/plugin_data/mindmap/mindmap/YYYYmmdd/`, archived by day and kept for 3 days before automatic cleanup. Passing `send=False` renders only and returns a path that file tools can read directly, handy for embedding into docx, PDF or other post-processing.
 
 ---
 
@@ -66,6 +51,8 @@ PNGs land in `data/plugin_data/mindmap/mindmap/YYYYmmdd/` and are kept for 7 day
 ### Step 1: Install
 
 AstrBot WebUI → Plugin marketplace → search for "思维导图工具箱"
+
+> **Note:** requires AstrBot 4.30.0 or newer; older hosts refuse to load the plugin through the `metadata.yaml` version gate.
 
 > **Note:** the plugin reads `requirements.txt` and installs Pillow on install; no manual dependency setup.
 
@@ -85,6 +72,8 @@ Bot: Material handling can be divided into completeness checks, concept extracti
 Both supplementary material and direct concept extraction ultimately lead to the same endpoint.
 ```
 
+Works on the same platforms as the host, with diagrams sent as ordinary image messages.
+
 ---
 
 ## Configuration
@@ -92,11 +81,9 @@ Both supplementary material and direct concept extraction ultimately lead to the
 | Field | Type | Default | Notes |
 |:------|:-----|:--------|:------|
 | `auto_send` | bool | `true` | Auto-send the image when a tool call leaves `send` unset |
-| `retain_days` | int | `7` | Days PNGs are kept before automatic cleanup |
-| `max_image_width` | int | `4000` | Maximum output width in pixels, downscaled proportionally beyond |
 | `max_nodes` | int | `200` | Hard outline node limit; the call is rejected beyond it |
-| `max_node_chars` | int | `200` | Hard per-node character limit; rejected, never silently truncated |
-| `output_scale` | float | `1` | Resolution multiplier, decimals allowed; bounded by `max_image_width` |
+| `max_node_chars` | int | `200` | Hard per-node character limit; rejected beyond it |
+| `output_scale` | float | `1` | Resolution multiplier, decimals allowed |
 
 ### Quick config template
 
@@ -105,8 +92,6 @@ Fill it in the WebUI panel, or follow this structure (`data/config/mindmap_confi
 ```json
 {
   "auto_send": true,
-  "retain_days": 7,
-  "max_image_width": 4000,
   "max_nodes": 200,
   "max_node_chars": 200,
   "output_scale": 1
@@ -130,7 +115,7 @@ Render a Chinese mind map or timeline from an outline (PNG).
 | `theme` | string | no | Built-in palette name or `#RRGGBB`; empty uses the default vermilion, invalid values fall back silently |
 | `send` | bool | no | Post the image directly, default `true`; `false` renders only and returns the path |
 
-Size guidance: at most 4 levels, 6 children per branch, 60 nodes in total, 40 characters per node. Hard limits are 200 nodes, 200 characters per node and 8 levels. Oversized input is rejected rather than silently truncated.
+Size guidance: at most 4 levels, 6 children per branch, 60 nodes in total, 40 characters per node. Hard limits are 200 nodes, 200 characters per node and 8 levels. Oversized input is rejected rather than silently truncated; split long content before drawing.
 
 ### draw_table
 
@@ -169,34 +154,6 @@ draw_flowchart(spec="# Material handling\nstart [start] Receive material\ncheck 
 ```
 
 > **Note:** all three tools handle `send` the same way. With `send=False`, the returned file path is for a file tool to read and embed into docx and similar documents — never read that path out loud to the user.
-
----
-
-## FAQ
-
-### Q1: Is any configuration required?
-
-No. Install and it works; every field has a sensible default.
-
-### Q2: Which platforms are supported?
-
-Any platform that accepts image messages (QQ, Telegram, Discord and others). If sending fails, the tool returns the generated file path so the host or the user can pick it up.
-
-### Q3: Where are the images stored, and do they pile up?
-
-Under `data/plugin_data/mindmap/mindmap/YYYYmmdd/`, one directory per day; anything older than `retain_days` (7 by default) is removed, with a cleanup every six hours.
-
-### Q4: What if the input is too large to draw?
-
-For mind maps, merge sibling nodes, reduce depth or split the outline into several images. For tables, split columns or draw batches. For flowcharts, use several subprocesses with clear boundaries. Oversized content is never silently truncated.
-
-### Q5: Why not Mermaid, Markmap or Graphviz?
-
-The plugin uses a custom Pillow layout and line breaker: fully local, with no browser or Graphviz dependency, and still sharp in chat thumbnails.
-
-### Q6: Can the result go into a docx?
-
-Yes. Call any tool with `send=False`, then read the returned path with a file tool and embed it.
 
 ---
 

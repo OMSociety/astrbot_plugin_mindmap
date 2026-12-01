@@ -7,29 +7,14 @@
 **把材料渲染成思维导图 / 时间线 / 表格 / 基础流程图，直接发到群里** —— 本地渲染 · 六套配色 · 中文自动折行 · 高清输出
 
 [![Version](https://img.shields.io/github/v/tag/OMSociety/astrbot_plugin_mindmap?label=version&color=blue)](https://github.com/OMSociety/astrbot_plugin_mindmap/releases)
-[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A5v4.13-green.svg)](https://github.com/AstrBotDevs/AstrBot)
+[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-green.svg)](https://github.com/AstrBotDevs/AstrBot)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-orange.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/OMSociety/astrbot_plugin_mindmap)](https://github.com/OMSociety/astrbot_plugin_mindmap/stargazers)
 [![Issues](https://img.shields.io/github/issues/OMSociety/astrbot_plugin_mindmap)](https://github.com/OMSociety/astrbot_plugin_mindmap/issues)
 
-[核心特性](#核心特性) • [功能概览](#功能概览) • [快速开始](#快速开始) • [配置项说明](#配置项说明) • [LLM 可调用工具](#llm-可调用工具) • [常见问题](#常见问题) • [更新日志](CHANGELOG.md)
+[功能概览](#功能概览) • [快速开始](#快速开始) • [配置项说明](#配置项说明) • [LLM 可调用工具](#llm-可调用工具) • [更新日志](CHANGELOG.md)
 
 </div>
-
----
-
-## 核心特性
-
-| 特性 | 说明 |
-|------|------|
-| **思维导图与时间线** | 树状图根在左、层级向右展开；时间线沿中央竖轴交替排布，长文本自动折行 |
-| **Markdown 表格** | 标准 Markdown 输入，标题独立传参，适合整理对比项与结构化数据 |
-| **基础流程图** | 纵向或横向绘制开始、处理、判断与结束节点，支持顺序、分支与汇合 |
-| **六套配色** | 朱砂 / 靛蓝 / 松绿 / 琥珀 / 墨灰 / 黛紫，也可传 `#RRGGBB` 自定义主色 |
-| **Agent 自主出图** | 三个 LLM 工具与配套技能规范，bot 读完材料自行选图并发送 |
-| **全程本地** | Pillow 自研布局渲染，不依赖浏览器、Graphviz 或远程渲染服务 |
-| **中文排版** | 自带思源黑体，节点按字符宽度折行，不出现方框与截断 |
-| **高清与留存** | 默认 1x 基准即旧版 2x 像素、可调小数倍数；PNG 按日归档、到期自动清理 |
 
 ---
 
@@ -59,7 +44,7 @@
 
 ### 图文件留存与二次加工
 
-生成的 PNG 落在 `data/plugin_data/mindmap/mindmap/YYYYmmdd/` 下，默认保留 7 天。调用时传 `send=False` 只渲染不发图，返回文件路径，可用于嵌入 docx、PDF 或做二次加工。
+生成的 PNG 落在 `data/plugin_data/mindmap/mindmap/YYYYmmdd/` 下，按日归档，保留 3 天、过期自动清理。调用时传 `send=False` 只渲染不发图，返回的路径可直接被文件工具引用，用于嵌入 docx、PDF 或做二次加工。
 
 ---
 
@@ -68,6 +53,8 @@
 ### 第一步：安装
 
 AstrBot WebUI → 插件市场 → 搜索「思维导图工具箱」
+
+> **提示：**插件要求 AstrBot 4.30.0 及以上，低版本宿主按 `metadata.yaml` 的版本门禁拒绝加载。
 
 > **提示：**插件安装时会自动读取 `requirements.txt` 安装 Pillow，无需手动装依赖。
 
@@ -87,6 +74,8 @@ bot：材料处理可以分成完整性检查、概念提取与体系形成几�
 其中，补充材料与直接提取概念两条路线最终汇入同一终点。
 ```
 
+支持与宿主相同的消息平台，图片按普通图片消息发出。
+
 ---
 
 ## 配置项说明
@@ -94,11 +83,9 @@ bot：材料处理可以分成完整性检查、概念提取与体系形成几�
 | 配置项 | 类型 | 默认值 | 说明 |
 |:------|:-----|:-------|:-----|
 | `auto_send` | bool | `true` | 工具调用未显式指定 `send` 时是否自动发图 |
-| `retain_days` | int | `7` | PNG 保留天数，超过后自动清理 |
-| `max_image_width` | int | `4000` | 输出图片最大宽度（像素），超出等比缩放 |
 | `max_nodes` | int | `200` | 大纲节点数硬上限，超出拒绝生成 |
-| `max_node_chars` | int | `200` | 单节点字数硬上限，超出拒绝生成（不静默裁剪） |
-| `output_scale` | float | `1` | 输出分辨率倍数，支持小数；受 `max_image_width` 约束 |
+| `max_node_chars` | int | `200` | 单节点字数硬上限，超出拒绝生成 |
+| `output_scale` | float | `1` | 输出分辨率倍数，支持小数 |
 
 ### 快速配置模板
 
@@ -107,8 +94,6 @@ bot：材料处理可以分成完整性检查、概念提取与体系形成几�
 ```json
 {
   "auto_send": true,
-  "retain_days": 7,
-  "max_image_width": 4000,
   "max_nodes": 200,
   "max_node_chars": 200,
   "output_scale": 1
@@ -132,7 +117,7 @@ bot：材料处理可以分成完整性检查、概念提取与体系形成几�
 | `theme` | string | 否 | 内置主题名或 `#RRGGBB` 主色；留空用默认朱砂，无法识别时静默回退默认 |
 | `send` | bool | 否 | 是否直接发图，默认 `true`；`false` 时只渲染并返回文件路径 |
 
-大纲规模建议：层级 ≤ 4 层、每个分支 ≤ 6 个子节点、总节点 ≤ 60、单节点 ≤ 40 字。硬上限为 200 节点、单节点 200 字、层级 8 层；超限拒绝生成，不静默裁剪内容。
+大纲规模建议：层级 ≤ 4 层、每个分支 ≤ 6 个子节点、总节点 ≤ 60、单节点 ≤ 40 字。硬上限为 200 节点、单节点 200 字、层级 8 层；超限拒绝生成，不静默裁剪内容。内容过长时先拆分再画。
 
 ### draw_table
 
@@ -171,34 +156,6 @@ draw_flowchart(spec="# 材料处理\nstart [start] 收到材料\ncheck [decision
 ```
 
 > **注意：**三个工具的 `send` 行为一致。`send=False` 返回的文件路径供文件工具读取后嵌入 docx 等文档，不要把这个路径念给用户。
-
----
-
-## 常见问题
-
-### Q1：需要配置什么吗？
-
-不需要。装好即用，所有配置项都有合理默认值。
-
-### Q2：支持哪些平台？
-
-任何支持图片消息的平台（QQ、Telegram、Discord 等）。发送失败时工具会返回生成好的文件路径，便于宿主或用户自取。
-
-### Q3：图片存在哪里，会占空间吗？
-
-`data/plugin_data/mindmap/mindmap/YYYYmmdd/`，按日期分目录；超过 `retain_days`（默认 7 天）自动删除，后台每 6 小时清理一次。
-
-### Q4：输入太大画不出来怎么办？
-
-思维导图可合并同类节点、减少层级或拆成多张图；表格可拆列或分批绘制；流程图应拆成多个边界清楚的子流程。超限内容不会被静默裁剪。
-
-### Q5：为什么不用 Mermaid、Markmap 或 Graphviz？
-
-插件使用 Pillow 自研布局与折行，纯本地渲染，无浏览器或 Graphviz 依赖，聊天缩略图下也清晰。
-
-### Q6：能把图放进 docx 吗？
-
-可以。调用任一工具时传 `send=False`，拿到返回的文件路径后用文件工具读取，再嵌入文档。
 
 ---
 

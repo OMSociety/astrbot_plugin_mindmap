@@ -134,21 +134,22 @@ def test_title_length_limit():
         parse_flowchart("# " + "题" * 81 + "\na [start] 开始\nb [end] 结束\na -> b")
 
 
-def test_horizontal_render_respects_max_width_at_output_scale(tmp_path):
+def test_output_scale_sets_pixel_size(tmp_path):
     doc = parse_flowchart(BRANCHING_DAG)
+    fm = FontManager()
     out_path = tmp_path / "flowchart-wide.png"
     rr = render_flowchart_png(
         doc,
         "horizontal",
         get_theme("朱砂"),
-        FontManager(),
+        fm,
         out_path,
-        max_img_width=700,
         output_scale=2,
     )
+    layout_w = _layout(doc, "horizontal", fm)[1]
 
-    assert rr.width <= 700
+    assert rr.width == 2 * layout_w
     with Image.open(rr.png_path) as image:
         image.load()
         assert image.format == "PNG"
-        assert image.width <= 700
+        assert image.width == 2 * layout_w

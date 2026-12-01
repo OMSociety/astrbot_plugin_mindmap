@@ -222,7 +222,6 @@ def render_to_png(
     theme: Theme,
     fm: FontManager,
     out_path: Path,
-    max_img_width: int = 4000,
     output_scale: float = 1.0,
 ) -> RenderResult:
     """绘制并在 output_scale 倍输出尺寸上落盘。
@@ -238,9 +237,6 @@ def render_to_png(
     target_h = max(1, int(res.height * output_scale))
     if img.width != target_w or img.height != target_h:
         img = img.resize((target_w, target_h), Image.LANCZOS)
-    if img.width > max_img_width:
-        nh = int(img.height * max_img_width / img.width)
-        img = img.resize((max_img_width, nh), Image.LANCZOS)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     img.save(out_path, "PNG")
     nodes = 0

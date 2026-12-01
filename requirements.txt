@@ -1,2 +1,2 @@
-Pillow
+Pillow>=10.1
 # 中文字体由插件自带（res/fonts/，思源黑体，SIL OFL 1.1）。
