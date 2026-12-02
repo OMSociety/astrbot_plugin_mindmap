@@ -5,7 +5,7 @@ short_desc: LLM 工具生成中文思维导图/时间线/表格/流程图 PNG
 version: 1.1.1
 author: OMSociety
 repo: https://github.com/OMSociety/astrbot_plugin_mindmap
-category: productivity
+category: 工具
 astrbot_version: ">=4.30.0"
 links:
   issues: https://github.com/OMSociety/astrbot_plugin_mindmap/issues
