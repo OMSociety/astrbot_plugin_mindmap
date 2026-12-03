@@ -20,11 +20,11 @@
 
 ### Mind maps and timelines
 
-Feed a Markdown heading hierarchy or indented list and get a tree that grows left to right. When most leaf nodes look like dates (`1789:`, `1949`), the outline can be treated as a timeline for historical narratives and event sequences.
+Feed a Markdown heading hierarchy or indented list and get a tree that grows left to right. Automatic layout selects a timeline when the root has a single level of events and at least 60% have a time marker (such as `1789:`). Nested outlines use a tree.
 
 ### Tables
 
-`draw_table` accepts a standard Markdown table, with its title supplied separately through `title`. It supports up to 8 columns and 50 data rows, with at most 200 characters per cell. Merged cells and rich text are not supported.
+`draw_table` accepts a standard Markdown table, with its title supplied separately through `title`. The separator row accepts `:---`, `---:`, and `:---:`; header and data cells are all left-aligned in the image. It supports up to 8 columns and 50 data rows, with at most 200 characters per cell. Merged cells and rich text are not supported.
 
 ### Basic flowcharts
 
@@ -113,9 +113,9 @@ Render a Chinese mind map or timeline from an outline (PNG).
 | `outline` | string | yes | Markdown outline; `#` headings or `-` list indentation for levels |
 | `layout` | string | no | `tree` mind map / `timeline` / `auto` detection (default) |
 | `theme` | string | no | Built-in palette name or `#RRGGBB`; empty uses the default vermilion, invalid values fall back silently |
-| `send` | bool | no | Post the image directly, default `true`; `false` renders only and returns the path |
+| `send` | bool | no | When omitted, follows `auto_send`; `true` posts the image, `false` returns its path |
 
-Size guidance: at most 4 levels, 6 children per branch, 60 nodes in total, 40 characters per node. Hard limits are 200 nodes, 200 characters per node and 8 levels. Oversized input is rejected rather than silently truncated; split long content before drawing.
+Size guidance: at most 4 levels, 6 children per branch, 60 nodes in total, 40 characters per node. The configurable limits default to 200 nodes and 200 characters per node. Depth is capped at 8 levels. Oversized input is rejected rather than silently truncated; split long content before drawing.
 
 ### draw_table
 
@@ -126,7 +126,7 @@ Render a standard Markdown table as PNG. Supply the table title through `title`,
 | `markdown` | string | yes | Standard Markdown table with a header, separator and data rows |
 | `title` | string | no | Table title, up to 80 characters; long titles wrap |
 | `theme` | string | no | Built-in palette name or `#RRGGBB`; empty uses the default palette |
-| `send` | bool | no | Post the image directly, default `true`; `false` renders only and returns the path |
+| `send` | bool | no | When omitted, follows `auto_send`; `true` posts the image, `false` returns its path |
 
 Supports up to 8 columns and 50 data rows, with at most 200 characters per cell. Cells contain plain text; merged cells and rich text are not supported.
 
@@ -143,7 +143,7 @@ Render node declarations and directed edges as a basic flowchart (PNG).
 | `spec` | string | yes | Flow definition with an optional `#` title (up to 80 characters), node declarations and directed edges |
 | `direction` | string | no | `vertical` (default) / `horizontal` |
 | `theme` | string | no | Built-in palette name or `#RRGGBB`; empty uses the default palette |
-| `send` | bool | no | Post the image directly, default `true`; `false` renders only and returns the path |
+| `send` | bool | no | When omitted, follows `auto_send`; `true` posts the image, `false` returns its path |
 
 Declare nodes as `nodeID [type] node text`. A node ID must begin with an ASCII letter, followed only by ASCII letters, digits, underscores or hyphens. The type is optional and defaults to `process`. An optional `# Title` may appear on the first line; this is where the flowchart title is set. Write edges as `source -> target`, adding a branch label after an English or Chinese colon, such as `check -> process: yes`.
 

@@ -134,23 +134,19 @@ def parse_outline(
                 target = 1
             stack[:] = stack[:target]
             stack[-1].children.append(node)
+            stack.extend([stack[-1]] * (target - len(stack)))
             stack.append(node)
             prev_list_depth = 0
             prev_node = node
             continue
 
         if lm:
-            indent = lm.group(1)
-            if "\t" in indent:
-                rel = len(indent)  # 每个 tab 一级
-            else:
-                spaces = len(indent)
-                if spaces % 2 == 0:
-                    rel = spaces // 2 + 1
-                else:
-                    raise OutlineError(
-                        f"第 {idx} 行：列表缩进 {spaces} 个空格不是 2 的倍数，无法确定层级。"
-                    )
+            spaces = len(lm.group(1).replace("\t", "  "))
+            if spaces % 2:
+                raise OutlineError(
+                    f"第 {idx} 行：列表缩进折合 {spaces} 个空格不是 2 的倍数，无法确定层级。"
+                )
+            rel = spaces // 2 + 1
             if prev_node is None:
                 depth = max(rel, 1)
             elif prev_list_depth == 0:
@@ -200,14 +196,13 @@ def parse_outline(
             if sib is not title_holder:
                 top.children.append(sib)
         _shift_depths(top)
-    elif len(root.children) == 1 and root.children[0].depth == 1:
-        # 单 '# 主题'：吸收为根，后代层级整体上移。
+    elif len(root.children) == 1:
         top = root.children[0]
         top.depth = 0
         _shift_depths(top)
     else:
         top = Node(
-            text=root.children[0].text if len(root.children) == 1 else "",
+            text="",
             depth=0,
             line_no=root.children[0].line_no,
             children=root.children,
@@ -224,12 +219,12 @@ def _shift_depths(node: Node, base: int = 0) -> None:
 
 
 def detect_layout(doc: OutlineDocument) -> str:
-    """auto 规则：叶子节点 >=60% 匹配日期/世纪/朝代模式 -> timeline，否则 tree。"""
-    leaves = doc.leaves()
-    if not leaves:
+    """平层事件中至少 60% 匹配时间模式时选择时间线。"""
+    events = doc.root.children
+    if not events or any(event.children for event in events):
         return "tree"
-    hits = sum(1 for leaf in leaves if _looks_like_time(leaf.text))
-    return "timeline" if hits / len(leaves) >= 0.6 else "tree"
+    hits = sum(1 for event in events if _looks_like_time(event.text))
+    return "timeline" if hits / len(events) >= 0.6 else "tree"
 
 
 def _looks_like_time(text: str) -> bool:

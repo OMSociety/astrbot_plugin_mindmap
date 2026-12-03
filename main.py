@@ -95,8 +95,12 @@ class MindmapPlugin(Star):
             except ValueError:
                 continue
             if day < deadline:
-                shutil.rmtree(entry, ignore_errors=True)
-                removed += 1
+                try:
+                    shutil.rmtree(entry)
+                except OSError:
+                    logger.exception("mindmap: 清理日期目录失败：%s", entry.name)
+                else:
+                    removed += 1
         return removed
 
     # ---------------- 渲染与发送 ----------------

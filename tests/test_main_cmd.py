@@ -22,6 +22,25 @@ def star(tmp_path, monkeypatch, plugin_config):
     return plugin
 
 
+def test_cleanup_counts_only_removed_directories(star, monkeypatch):
+    from astrbot_plugin_mindmap import main
+
+    root = star._data_root()
+    locked, expired = root / "20000101", root / "20000102"
+    locked.mkdir(parents=True)
+    expired.mkdir()
+    remove = main.shutil.rmtree
+
+    def remove_unlocked(path):
+        if path == locked:
+            raise PermissionError("locked")
+        remove(path)
+
+    monkeypatch.setattr(main.shutil, "rmtree", remove_unlocked)
+    assert star.cleanup_old_images() == 1
+    assert locked.is_dir() and not expired.exists()
+
+
 @pytest.mark.asyncio
 async def test_mindmap_tool_sends_image(star):
     event = _FakeEvent()

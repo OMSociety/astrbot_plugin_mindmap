@@ -10,6 +10,34 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-12-04
+
+### 变更
+
+- 绘图技能按任务描述适用场景，包括整理概念关系、比较材料和梳理事件先后。正文说明如何选择图表、组织输入，以及如何在回复中自然承接图意。
+
+### Changed
+
+- The drawing skill describes when it applies in terms of tasks such as mapping concepts, comparing material, and ordering events. Its instructions cover chart selection, input structure, and how to discuss the chart naturally in a reply.
+
+### 修复
+
+- 流程节点文字可以包含 `->`；以二级标题开头的大纲保留标题与子项的层级。
+- 流程图的分支与汇合使用独立连线端点；纵向和横向布局均为条件标签预留空间。
+- 大纲按每个制表符两个空格计算缩进；含子层的日期大纲在自动布局下使用树状图。
+- 树状图为多行父节点预留高度，长单词按可用行宽折行。
+- 极浅主色下保留指定填充色，并为节点文字、轮廓与连线选用可辨认的颜色。
+- 过期图片目录清理失败时记录日志，计数只包含实际删除的目录。
+
+### Fixed
+
+- Flowchart node text can contain `->`. Outlines starting with a second-level heading preserve the heading hierarchy.
+- Branching and merging edges use separate connection points. Both flowchart directions reserve space for condition labels.
+- Each tab counts as two spaces in outline indentation. Automatic layout uses a tree for nested dated events.
+- Trees reserve enough space for multiline parent nodes. Long words wrap to the available width.
+- Very light palettes retain the chosen fill color and use contrasting text, outlines, and connectors.
+- Cleanup logs failed deletions and counts only directories removed successfully.
+
 ## [1.1.1] - 2026-12-02
 
 ### 变更

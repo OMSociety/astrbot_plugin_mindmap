@@ -1,7 +1,7 @@
 """布局几何断言：树状不重叠且右展，时间线交替有序。"""
 
 from astrbot_plugin_mindmap.core.fonts import FontManager
-from astrbot_plugin_mindmap.core.layout import Box, build_layout
+from astrbot_plugin_mindmap.core.layout import PAD, V_GAP, Box, build_layout, wrap_text
 from astrbot_plugin_mindmap.core.parser import parse_outline
 
 
@@ -42,12 +42,33 @@ def test_tree_layout_geometry():
             assert a.bottom <= c.top + 0.5, f"depth {depth} boxes overlap"
 
 
+def test_tall_internal_nodes_fit_canvas_and_clear_siblings():
+    title = "根" * 80
+    branch = "父" * 80
+    for outline in (
+        f"# {title}\n- 叶",
+        f"# 根\n- {branch}\n  - 甲\n- {branch}\n  - 乙",
+    ):
+        res = build_layout(parse_outline(outline).root, "tree", FontManager())
+        for b in _boxes(res.root):
+            assert PAD <= b.top <= b.bottom <= res.height - PAD
+            for prev, nxt in zip(b.children, b.children[1:]):
+                assert prev.bottom + V_GAP <= nxt.top
+
+
+def test_long_word_after_space_wraps_within_width():
+    fm = FontManager()
+    word = "W" * 24
+    lines = wrap_text(f"A {word}", fm, 28, False, 360)
+    assert lines[0] == "A" and "".join(lines[1:]) == word
+    assert all(fm.get(28, False).getlength(line) <= 360 for line in lines)
+
+
 def test_timeline_layout_alternates():
     fm = FontManager()
     doc = parse_outline("# T\n- 1: 甲\n- 2: 乙\n- 3: 丙\n- 4: 丁")
     res = build_layout(doc.root, "timeline", fm)
     kids = res.root.children
-    assert len(kids) == 4
     sides = [k.x < res.axis_x for k in kids]
     assert sides == [True, False, True, False]
     ycs = [k.yc for k in kids]

@@ -45,7 +45,7 @@ class RenderResult:
 
 
 def _edge_color(theme: Theme, alpha: int = 150) -> tuple[int, int, int, int]:
-    h = theme.root_fill.lstrip("#")
+    h = theme.stroke.lstrip("#")
     r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
     return (r, g, b, alpha)
 
@@ -70,12 +70,9 @@ def _curve(
 
 def _style(b: Box, theme: Theme) -> tuple[str, str, str | None]:
     """返回 (填充, 文字, 描边)。"""
-    if b.depth == 0:
-        return theme.root_fill, theme.text_on_dark, None
-    if b.depth == 1:
-        return theme.branch_1, theme.text_on_dark, None
-    if b.depth == 2:
-        return theme.branch_2, theme.text_on_dark, None
+    if b.depth < 3:
+        fill = (theme.root_fill, theme.branch_1, theme.branch_2)[b.depth]
+        return fill, theme.foreground(fill), theme.outline(fill)
     return theme.deep_fill, theme.text_on_light, theme.branch_3
 
 
@@ -153,12 +150,14 @@ def _draw_timeline(
         [root.x * s, root.top * s, (root.x + root.w) * s, root.bottom * s],
         radius=RADIUS_TITLE * s,
         fill=theme.root_fill,
+        outline=theme.outline(theme.root_fill),
+        width=max(1, int(s)),
     )
     dr.text(
         ((root.x + TL_TITLE_PAD_X) * s, root.yc * s),
         root.node.text,
         font=fm.get(ROOT_FS * s, True),
-        fill=theme.text_on_dark,
+        fill=theme.foreground(theme.root_fill),
         anchor="lm",
     )
 
@@ -192,7 +191,7 @@ def _draw_timeline(
                 (x0 + BOX_PAD_X * s, ty),
                 c.label,
                 font=fm.get(D2_FS * s, True),
-                fill=theme.root_fill,
+                fill=theme.stroke,
                 anchor="lm",
             )
             ty += (D2_FS + TL_LABEL_H) * s

@@ -31,10 +31,7 @@ def test_parse_markdown_table_and_escaped_pipe():
         "| 概念 | 定义 |\n| --- | ---: |\n| 逻辑或 | 表达式 A \\| B |\n| 空单元 |  |"
     )
 
-    assert len(doc.rows) == 2
-    assert "逻辑或" in str(doc.rows[0])
-    assert "表达式 A | B" in str(doc.rows[0])
-    assert "表达式 A \\| B" not in str(doc.rows[0])
+    assert doc.rows == [["逻辑或", "表达式 A | B"], ["空单元", ""]]
 
 
 def test_escaped_backslash_before_column_separator():
@@ -96,18 +93,13 @@ def test_render_real_png_with_wrapped_chinese_text(tmp_path):
     )
     out_path = tmp_path / "table.png"
     rr = render_table_png(long_doc, theme, fm, out_path)
-    render_table_png(short_doc, theme, fm, tmp_path / "short-table.png")
-    long_layout_h = _table_cells(long_doc, fm, _column_widths(long_doc, fm))[3]
     short_layout_h = _table_cells(short_doc, fm, _column_widths(short_doc, fm))[3]
-
-    assert rr.png_path.is_file()
-    assert rr.width > 0 and rr.height > 0
-    assert long_layout_h > short_layout_h
+    assert rr.height > short_layout_h
     with Image.open(rr.png_path) as image:
         image.load()
         assert image.format == "PNG"
         assert image.size == (rr.width, rr.height)
-        assert len(set(image.convert("RGB").getdata())) > 2
+        assert image.convert("RGB").getcolors(maxcolors=2) is None
 
 
 def test_short_header_is_not_wrapped_by_narrow_body():

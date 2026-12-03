@@ -94,7 +94,7 @@ LLM 工具调用 → main.py 解析参数 → 对应 core 模块解析与布局 
 | `core/layout.py` 常量区 | 尺寸基准：`output_scale=1` 的产物像素等于布局坐标像素，`output_scale` 可调小数倍数；改常量会改变所有默认产物的尺寸与体积 | 改完跑硬回归（见「修改契约」），并同步 README 与 CHANGELOG |
 | `core/render.py` 画布预算 | 超采样倍率受单边与总像素约束，极端布局提前拒绝 | 改预算时检查所有图表的分配前校验与回归测试 |
 | `res/fonts/` | 思源黑体 OFL 1.1 有 Reserved Font Name：改字体文件必须连名一起改并更新 OFL.txt | 改前读 `res/fonts/OFL.txt` |
-| `skills/mindmap/SKILL.md` | bot 行为规范：回复纪律（不解释工作流）、发送纪律（被动发图）写在这里 | 改工具行为必须同步此文件 |
+| `skills/mindmap/SKILL.md` | bot 行为规范：回复纪律（不解释工作流）、图表选择、输入约束、被动发图与返回值处理写在这里 | 改工具行为必须同步此文件 |
 | pytest 临时目录 | 临时目录不可写会让 tmp_path 夹具全挂 | 加 `--basetemp` 指向可写目录 |
 
 ## 出错怎么办

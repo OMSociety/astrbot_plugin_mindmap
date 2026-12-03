@@ -22,11 +22,28 @@ def test_heading_absorbed_as_root():
     assert leaf.children[0].depth == 3
 
 
+@pytest.mark.parametrize("suffix", ["", "\n### Child\n- Leaf"])
+def test_second_level_heading_is_the_only_root(suffix):
+    assert parse_outline("## Topic" + suffix) == parse_outline(
+        "# Topic" + suffix.replace("###", "##")
+    )
+
+
+def test_peer_second_level_headings_share_a_root():
+    root = parse_outline("## A\n## B").root
+    assert [child.text for child in root.children] == ["A", "B"]
+
+
 def test_free_text_title():
     doc = parse_outline("主题\n- 分支\n  - 要点\n- 分支二")
     assert doc.root.depth == 0 and doc.root.text == "主题"
     assert [c.text for c in doc.root.children] == ["分支", "分支二"]
     assert doc.root.children[0].children[0].text == "要点"
+
+
+def test_tab_indent_matches_two_spaces():
+    outline = "# T\n- A\n\t- B\n\t  - C\n\t- D\n- E"
+    assert parse_outline(outline) == parse_outline(outline.replace("\t", "  "))
 
 
 def test_continuation_line():
@@ -68,6 +85,10 @@ def test_detect_layout_timeline():
 def test_detect_layout_tree():
     md = "# T\n## 甲\n- 1\n## 乙\n- 2"
     assert detect_layout(parse_outline(md)) == "tree"
+
+
+def test_nested_dated_events_select_tree():
+    assert detect_layout(parse_outline("# T\n- A\n  - 1789: 事件")) == "tree"
 
 
 def test_split_label():

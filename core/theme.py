@@ -22,6 +22,37 @@ class Theme:
     text_on_dark: str  # 深底上的文字色
     text_on_light: str  # 浅底上的文字色
 
+    def foreground(self, fill: str) -> str:
+        if _contrast(fill, self.text_on_light) >= 4.5:
+            return self.text_on_light
+        return (
+            self.text_on_dark
+            if _contrast(fill, self.text_on_dark) >= 4.5
+            else "#000000"
+        )
+
+    @property
+    def stroke(self) -> str:
+        return (
+            self.root_fill
+            if _contrast(self.root_fill, self.bg) >= 3
+            else self.foreground(self.bg)
+        )
+
+    def outline(self, fill: str) -> str | None:
+        return self.stroke if _contrast(fill, self.bg) < 3 else None
+
+
+def _luminance(color: str) -> float:
+    rgb = (int(color[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    linear = (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in rgb)
+    return sum(weight * v for weight, v in zip((0.2126, 0.7152, 0.0722), linear))
+
+
+def _contrast(first: str, second: str) -> float:
+    lo, hi = sorted((_luminance(first), _luminance(second)))
+    return (hi + 0.05) / (lo + 0.05)
+
 
 # 主题名 -> 主色
 THEMES: dict[str, str] = {

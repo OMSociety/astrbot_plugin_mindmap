@@ -255,7 +255,7 @@ def render_table_png(
         is_header = row_index == 0
         fs = HEADER_FS if is_header else CELL_FS
         fnt = fm.get(fs * scale, is_header)
-        color = theme.text_on_dark if is_header else theme.text_on_light
+        color = theme.foreground(theme.root_fill) if is_header else theme.text_on_light
         for cell in row:
             lh = (fs + 12) * scale
             ty = (cell.y + cell.h / 2) * scale - len(cell.lines) * lh / 2 + lh / 2

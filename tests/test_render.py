@@ -57,6 +57,19 @@ def test_timeline_png(tmp_path):
         assert _count_red(im) > 10
 
 
+def test_white_root_has_visible_title_and_border(tmp_path):
+    fm = FontManager()
+    layout = build_layout(parse_outline("# 主题").root, "tree", fm)
+    result = render_to_png(layout, get_theme("#FFFFFF"), fm, tmp_path / "white.png")
+    box = layout.root
+    with Image.open(result.png_path) as image:
+        x, y = int(box.x), int(box.top)
+        inside = image.crop((x + 10, y + 5, int(x + box.w - 10), int(y + box.h - 5)))
+        assert inside.convert("L").getextrema()[0] < 100
+        assert image.getpixel((int(x + box.w / 2), y))[0] < 220
+        assert image.getpixel((int(x + box.w / 2), y + 4)) == (255, 255, 255)
+
+
 def test_wide_image_keeps_layout_pixels(tmp_path):
     md = (
         "# T"

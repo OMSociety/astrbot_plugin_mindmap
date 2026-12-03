@@ -103,17 +103,17 @@ def wrap_text(
         cur = ""
         for u in _units(raw):
             trial = cur + u
-            if fnt.getlength(trial) <= max_w or not cur:
-                cur = trial
-                while fnt.getlength(cur) > max_w and len(cur) > 1:
-                    k = len(cur) - 1
-                    while k > 1 and fnt.getlength(cur[:k]) > max_w:
-                        k -= 1
-                    lines.append(cur[:k])
-                    cur = cur[k:]
-            else:
+            if cur and fnt.getlength(trial) > max_w:
                 lines.append(cur.rstrip())
-                cur = u.lstrip()
+                trial = u.lstrip()
+            cur = trial
+            if fnt.getlength(cur) > max_w:
+                cur = ""
+                for ch in trial:
+                    if cur and fnt.getlength(cur + ch) > max_w:
+                        lines.append(cur.rstrip())
+                        cur = ""
+                    cur += ch
         lines.append(cur.rstrip())
     return [line for line in lines if line] or [""]
 
@@ -143,48 +143,36 @@ def layout_tree(doc_root: Node, fm: FontManager) -> tuple[Box, int, int]:
     root = _measure_box(doc_root, fm, 0, MAX_TEXT_W)
     level_w: dict[int, int] = {}
 
-    def _collect(b: Box) -> None:
-        level_w[b.depth] = max(level_w.get(b.depth, 0), b.w)
-        for c in b.children:
-            _collect(c)
+    subtree_h: dict[int, int] = {}
 
-    _collect(root)
+    def _collect(b: Box) -> int:
+        level_w[b.depth] = max(level_w.get(b.depth, 0), b.w)
+        children_h = sum(_collect(c) for c in b.children)
+        children_h += max(0, len(b.children) - 1) * V_GAP
+        height = max(b.h, children_h)
+        subtree_h[id(b)] = height
+        return height
+
+    height = _collect(root)
     x_of: dict[int, float] = {}
     acc = PAD
     for d in sorted(level_w):
         x_of[d] = acc
         acc += level_w[d] + H_GAP
 
-    cursor = [PAD]
-
-    def _place(b: Box) -> tuple[float, float]:
+    def _place(b: Box, top: float) -> None:
         b.x = x_of[b.depth]
-        if not b.children:
-            top = cursor[0]
-            b.yc = top + b.h / 2
-            cursor[0] = top + b.h + V_GAP
-            return top, top + b.h
-        tops: list[float] = []
-        bots: list[float] = []
-        for c in b.children:
-            t, bt = _place(c)
-            tops.append(t)
-            bots.append(bt)
-        top, bot = min(tops), max(bots)
-        b.yc = (top + bot) / 2
-        return top, bot
+        b.yc = top + subtree_h[id(b)] / 2
+        if b.children:
+            children_h = sum(subtree_h[id(c)] for c in b.children)
+            children_h += (len(b.children) - 1) * V_GAP
+            child_top = b.yc - children_h / 2
+            for c in b.children:
+                _place(c, child_top)
+                child_top += subtree_h[id(c)] + V_GAP
 
-    _place(root)
-
-    right = 0.0
-    bottom = 0.0
-    stack = [root]
-    while stack:
-        b = stack.pop()
-        right = max(right, b.x + b.w)
-        bottom = max(bottom, b.bottom)
-        stack.extend(b.children)
-    return root, int(right + PAD), int(bottom + PAD)
+    _place(root, PAD)
+    return root, acc - H_GAP + PAD, height + 2 * PAD
 
 
 # ---------------- 时间线布局 ----------------

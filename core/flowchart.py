@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import math
 import re
-from collections import deque
-from dataclasses import dataclass, field
+from collections import defaultdict, deque
+from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -77,7 +77,6 @@ class _FlowBox:
     h: int
     x: float = 0.0
     y: float = 0.0
-    children: list["_FlowBox"] = field(default_factory=list)
 
     @property
     def cx(self) -> float:
@@ -88,8 +87,47 @@ class _FlowBox:
         return self.y + self.h / 2
 
 
-def _edge_sort_key(edge: FlowEdge) -> tuple[int, str]:
-    return (0 if edge.label in ("是", "yes", "Yes", "YES") else 1, edge.target)
+LABEL_FS = 24
+LABEL_LINE_H = 36
+PORT_PITCH = 28
+
+
+@dataclass
+class _Route:
+    edge: FlowEdge
+    lines: list[str]
+    label_w: int
+    label_h: int
+    points: tuple[tuple[float, float], ...] = ()
+    label_center: tuple[float, float] = (0, 0)
+
+
+@dataclass
+class _FlowLayout:
+    boxes: dict[str, _FlowBox]
+    routes: list[_Route]
+    width: int
+    height: int
+    title_h: int
+
+
+def _port(
+    box: _FlowBox, offset: float, vertical: bool, outgoing: bool
+) -> tuple[float, float]:
+    """横截面与节点外轮廓的交点。"""
+    cross, depth = (box.w, box.h) if vertical else (box.h, box.w)
+    if box.node.kind == "decision":
+        inset = abs(offset) * depth / cross
+    else:
+        radius = min(box.w, box.h) / 2 if box.node.kind in ("start", "end") else 16
+        dx = max(0, abs(offset) - (cross / 2 - radius))
+        inset = radius - math.sqrt(max(0, radius**2 - dx**2))
+    step = (1 if outgoing else -1) * (depth / 2 - inset)
+    return (
+        (box.cx + offset, box.cy + step)
+        if vertical
+        else (box.cx + step, box.cy + offset)
+    )
 
 
 def parse_flowchart(spec: str) -> FlowchartDocument:
@@ -112,7 +150,7 @@ def parse_flowchart(spec: str) -> FlowchartDocument:
                     f"流程标题共 {len(title)} 字，超过 {MAX_TITLE_CHARS} 字上限，请缩短标题。"
                 )
             continue
-        if "->" in line:
+        if re.match(r"^[A-Za-z][A-Za-z0-9_-]*\s*->", line):
             match = _EDGE_RE.fullmatch(line)
             if not match:
                 raise FlowchartError(
@@ -267,8 +305,28 @@ def _layout(doc: FlowchartDocument, direction: str, fm: FontManager):
         box = _make_box(node, layer, fm)
         boxes[node_id] = box
         by_layer.setdefault(layer, []).append(box)
-    for edge in sorted(doc.edges, key=_edge_sort_key):
-        boxes[edge.source].children.append(boxes[edge.target])
+    vertical = direction == "vertical"
+    outgoing = defaultdict(list)
+    incoming = defaultdict(list)
+    routes = []
+    font = fm.get(LABEL_FS)
+    for edge in doc.edges:
+        lines = (
+            wrap_text(edge.label, fm, LABEL_FS, False, MAX_TEXT_W) if edge.label else []
+        )
+        label_w = max(
+            (
+                2 * max(abs(x) for x in font.getbbox(line, anchor="mm")[::2])
+                for line in lines
+            ),
+            default=0,
+        )
+        route = _Route(
+            edge, lines, label_w + 16 if lines else 0, len(lines) * LABEL_LINE_H
+        )
+        routes.append(route)
+        outgoing[edge.source].append(route)
+        incoming[edge.target].append(route)
     for layer_boxes in by_layer.values():
         layer_boxes.sort(
             key=lambda box: (box.node.kind != "decision", box.node.line_no)
@@ -286,57 +344,78 @@ def _layout(doc: FlowchartDocument, direction: str, fm: FontManager):
     title_h = (
         len(title_lines) * (TITLE_FS + TITLE_LINE_GAP) + TITLE_GAP if title_lines else 0
     )
-    if direction == "vertical":
-        cursor = PAD + title_h
-        max_cross = 0
-        for layer in sorted(by_layer):
-            layer_boxes = by_layer[layer]
-            max_node_h = max(box.h for box in layer_boxes)
-            total_w = sum(box.w for box in layer_boxes) + SIBLING_GAP * (
-                len(layer_boxes) - 1
+    order = {
+        box.node.id: i for group in by_layer.values() for i, box in enumerate(group)
+    }
+    starts, ends = {}, {}
+    label_depth = defaultdict(int)
+    for node_id, box in boxes.items():
+        out = sorted(outgoing[node_id], key=lambda r: order[r.edge.target])
+        widths = [
+            max(PORT_PITCH, (r.label_w if vertical else r.label_h) + 8) for r in out
+        ]
+        span = sum(widths)
+        cursor = -span / 2
+        for r, slot in zip(out, widths):
+            starts[r.edge.source, r.edge.target] = cursor + slot / 2
+            cursor += slot
+            label_depth[box.layer] = max(
+                label_depth[box.layer], r.label_h if vertical else r.label_w
             )
-            max_cross = max(max_cross, total_w)
-            x = PAD
-            for box in layer_boxes:
-                box.x = x
-                box.y = cursor + (max_node_h - box.h) / 2
-                x += box.w + SIBLING_GAP
-            cursor += max_node_h + LAYER_GAP
-        width = max(max_cross, max_title_w) + 2 * PAD
-        height = cursor - LAYER_GAP + PAD
-        for layer_boxes in by_layer.values():
-            total_w = sum(box.w for box in layer_boxes) + SIBLING_GAP * (
-                len(layer_boxes) - 1
+        inc = sorted(incoming[node_id], key=lambda r: order[r.edge.source])
+        for i, r in enumerate(inc):
+            ends[r.edge.source, r.edge.target] = (i - (len(inc) - 1) / 2) * PORT_PITCH
+        required = max(span, len(inc) * PORT_PITCH)
+        if vertical:
+            box.w = max(box.w, required)
+        else:
+            box.h = max(box.h, required)
+
+    spans = {
+        layer: sum(b.w if vertical else b.h for b in group)
+        + (len(group) - 1) * SIBLING_GAP
+        for layer, group in by_layer.items()
+    }
+    cross = max(max(spans.values()), max_title_w if vertical else 0)
+    depth = PAD + (title_h if vertical else 0)
+    departures, arrivals = {}, {}
+    for layer in sorted(by_layer):
+        group = by_layer[layer]
+        extent = max(b.h if vertical else b.w for b in group)
+        cursor = PAD + (0 if vertical else title_h) + (cross - spans[layer]) / 2
+        arrivals[layer] = depth - PORT_PITCH
+        for b in group:
+            if vertical:
+                b.x, b.y = cursor, depth + (extent - b.h) / 2
+            else:
+                b.x, b.y = depth + (extent - b.w) / 2, cursor
+            cursor += (b.w if vertical else b.h) + SIBLING_GAP
+        depth += extent
+        departures[layer] = depth + PORT_PITCH + label_depth[layer]
+        if layer < len(by_layer) - 1:
+            # 斜线区的纵深随层宽增长，相距一个端口的平行线在陡斜处也须可分辨。
+            corridor = (
+                max(spans[layer], spans[layer + 1]) / 3
+                if any(len(outgoing[b.node.id]) > 1 for b in group) or len(group) > 1
+                else 0
             )
-            shift = (width - 2 * PAD - total_w) / 2
-            for box in layer_boxes:
-                box.x += shift
-    else:
-        cursor = PAD + title_h
-        max_cross = 0
-        for layer in sorted(by_layer):
-            layer_boxes = by_layer[layer]
-            max_node_w = max(box.w for box in layer_boxes)
-            total_h = sum(box.h for box in layer_boxes) + SIBLING_GAP * (
-                len(layer_boxes) - 1
-            )
-            max_cross = max(max_cross, total_h)
-            y = PAD + title_h
-            for box in layer_boxes:
-                box.y = y
-                box.x = cursor
-                y += box.h + SIBLING_GAP
-            cursor += max_node_w + LAYER_GAP
-        height = max(max_cross, TITLE_FS) + 2 * PAD + title_h
-        width = max(cursor - LAYER_GAP + PAD, max_title_w + 2 * PAD)
-        for layer_boxes in by_layer.values():
-            total_h = sum(box.h for box in layer_boxes) + SIBLING_GAP * (
-                len(layer_boxes) - 1
-            )
-            shift = (height - 2 * PAD - title_h - total_h) / 2
-            for box in layer_boxes:
-                box.y += shift
-    return boxes, int(width), int(height), title_h
+            depth += max(LAYER_GAP, 2 * PORT_PITCH + corridor) + label_depth[layer]
+
+    for r in routes:
+        pair = (r.edge.source, r.edge.target)
+        src, dst = (boxes[n] for n in pair)
+        start = _port(src, starts[pair], vertical, True)
+        end = _port(dst, ends[pair], vertical, False)
+        a, b = departures[src.layer], arrivals[dst.layer]
+        if vertical:
+            r.points = start, (start[0], a), (end[0], b), end
+            r.label_center = start[0], a - (label_depth[src.layer] + PORT_PITCH) / 2
+        else:
+            r.points = start, (a, start[1]), (b, end[1]), end
+            r.label_center = a - (label_depth[src.layer] + PORT_PITCH) / 2, start[1]
+    width = cross + 2 * PAD if vertical else max(depth + PAD, max_title_w + 2 * PAD)
+    height = depth + PAD if vertical else cross + 2 * PAD + title_h
+    return _FlowLayout(boxes, routes, math.ceil(width), math.ceil(height), title_h)
 
 
 def _arrow(
@@ -361,45 +440,31 @@ def _arrow(
 
 def _draw_edge(
     dr: ImageDraw.ImageDraw,
-    source: _FlowBox,
-    target: _FlowBox,
-    edge: FlowEdge,
-    direction: str,
+    route: _Route,
     theme: Theme,
     fm: FontManager,
     scale: float,
 ):
-    color = theme.root_fill
-    if direction == "vertical":
-        start = (source.cx * scale, (source.y + source.h) * scale)
-        end = (target.cx * scale, target.y * scale)
-        elbow_y = (start[1] + end[1]) / 2
-        points = [start, (start[0], elbow_y), (end[0], elbow_y), end]
-    else:
-        start = ((source.x + source.w) * scale, source.cy * scale)
-        end = (target.x * scale, target.cy * scale)
-        elbow_x = (start[0] + end[0]) / 2
-        points = [start, (elbow_x, start[1]), (elbow_x, end[1]), end]
+    color = theme.stroke
+    points = [(x * scale, y * scale) for x, y in route.points]
     dr.line(points, fill=color, width=max(1, int(EDGE_W * scale)), joint="curve")
-    _arrow(dr, end, points[-2], color, scale)
-    if edge.label:
-        midpoint = (
-            (points[1][0] + points[2][0]) / 2,
-            (points[1][1] + points[2][1]) / 2,
-        )
-        fnt = fm.get(24 * scale, False)
-        bbox = dr.textbbox(midpoint, edge.label, font=fnt, anchor="mm")
-        dr.rounded_rectangle(
-            [
-                bbox[0] - 7 * scale,
-                bbox[1] - 4 * scale,
-                bbox[2] + 7 * scale,
-                bbox[3] + 4 * scale,
-            ],
-            radius=5 * scale,
+    _arrow(dr, points[-1], points[-2], color, scale)
+    if route.lines:
+        x, y = route.label_center
+        w, h = route.label_w / 2, route.label_h / 2
+        dr.rectangle(
+            ((x - w) * scale, (y - h) * scale, (x + w) * scale, (y + h) * scale),
             fill=theme.bg,
         )
-        dr.text(midpoint, edge.label, font=fnt, fill=theme.text_on_light, anchor="mm")
+        font = fm.get(LABEL_FS * scale)
+        for i, line in enumerate(route.lines):
+            dr.text(
+                (x * scale, (y - h + (i + 0.5) * LABEL_LINE_H) * scale),
+                line,
+                font=font,
+                fill=theme.foreground(theme.bg),
+                anchor="mm",
+            )
 
 
 def _draw_node(
@@ -408,11 +473,15 @@ def _draw_node(
     x0, y0 = box.x * scale, box.y * scale
     x1, y1 = (box.x + box.w) * scale, (box.y + box.h) * scale
     if box.node.kind in ("start", "end"):
-        fill, text_color, outline = theme.root_fill, theme.text_on_dark, None
+        fill = theme.root_fill
     elif box.node.kind == "decision":
-        fill, text_color, outline = theme.branch_2, theme.text_on_dark, None
+        fill = theme.branch_2
     else:
-        fill, text_color, outline = theme.deep_fill, theme.text_on_light, theme.branch_3
+        fill = theme.deep_fill
+    text_color = theme.foreground(fill)
+    outline = theme.outline(fill) or (
+        theme.branch_3 if box.node.kind == "process" else None
+    )
     if box.node.kind == "decision":
         dr.polygon(
             [
@@ -422,9 +491,17 @@ def _draw_node(
                 (x0, (y0 + y1) / 2),
             ],
             fill=fill,
+            outline=outline,
+            width=max(1, int(2 * scale)),
         )
     elif box.node.kind in ("start", "end"):
-        dr.rounded_rectangle([x0, y0, x1, y1], radius=(y1 - y0) / 2, fill=fill)
+        dr.rounded_rectangle(
+            [x0, y0, x1, y1],
+            radius=min(x1 - x0, y1 - y0) / 2,
+            fill=fill,
+            outline=outline,
+            width=max(1, int(2 * scale)),
+        )
     else:
         dr.rounded_rectangle(
             [x0, y0, x1, y1],
@@ -450,7 +527,8 @@ def render_flowchart_png(
     output_scale: float = 1.0,
 ) -> RenderResult:
     """绘制仅含逐层有向无环连线的流程图。"""
-    boxes, width, height, _ = _layout(doc, direction, fm)
+    layout = _layout(doc, direction, fm)
+    width, height = layout.width, layout.height
     scale = safe_canvas_scale(width, height, output_scale)
     img = Image.new("RGB", (int(width * scale), int(height * scale)), theme.bg)
     dr = ImageDraw.Draw(img)
@@ -463,22 +541,13 @@ def render_flowchart_png(
                 (width * scale / 2, ty),
                 line,
                 font=fm.get(TITLE_FS * scale, True),
-                fill=theme.text_on_light,
+                fill=theme.foreground(theme.bg),
                 anchor="mm",
             )
             ty += line_height
-    for edge in doc.edges:
-        _draw_edge(
-            dr,
-            boxes[edge.source],
-            boxes[edge.target],
-            edge,
-            direction,
-            theme,
-            fm,
-            scale,
-        )
-    for box in boxes.values():
+    for route in layout.routes:
+        _draw_edge(dr, route, theme, fm, scale)
+    for box in layout.boxes.values():
         _draw_node(dr, box, theme, fm, scale)
 
     target_w = max(1, int(width * output_scale))
