@@ -8,7 +8,7 @@
 
 [![Version](https://img.shields.io/github/v/tag/OMSociety/astrbot_plugin_mindmap?label=version&color=blue)](https://github.com/OMSociety/astrbot_plugin_mindmap/releases)
 [![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-green.svg)](https://github.com/AstrBotDevs/AstrBot)
-[![License](https://img.shields.io/badge/license-AGPL--3.0-orange.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT--NA-orange.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/OMSociety/astrbot_plugin_mindmap)](https://github.com/OMSociety/astrbot_plugin_mindmap/stargazers)
 [![Issues](https://img.shields.io/github/issues/OMSociety/astrbot_plugin_mindmap)](https://github.com/OMSociety/astrbot_plugin_mindmap/issues)
 
@@ -167,4 +167,4 @@ If this plugin helps you, a star is welcome; issues and pull requests are more t
 
 ## License and acknowledgments
 
-[OMSociety](https://github.com/OMSociety) maintains this project under the [AGPL-3.0](LICENSE) license. Third-party materials remain under their respective licenses. See [Sources and acknowledgments](NOTICE.md).
+[OMSociety](https://github.com/OMSociety) maintains this project under the [MIT-NA](LICENSE) license. Third-party materials remain under their respective licenses. See [Sources and acknowledgments](NOTICE.md).
