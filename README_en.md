@@ -161,15 +161,10 @@ draw_flowchart(spec="# Material handling\nstart [start] Receive material\ncheck 
 
 > **[View the changelog →](CHANGELOG.md)**
 
-## Credits
+## Support
 
 If this plugin helps you, a star is welcome; issues and pull requests are more than welcome at [Issues](https://github.com/OMSociety/astrbot_plugin_mindmap/issues) and [Pull requests](https://github.com/OMSociety/astrbot_plugin_mindmap/pulls).
 
-- [AstrBot](https://github.com/AstrBotDevs/AstrBot) — open-source chatbot framework
-- [Source Han Sans](https://github.com/adobe-fonts/source-han-sans) — SIL Open Font License 1.1, see `res/fonts/OFL.txt`
+## License and acknowledgments
 
-## License and author
-
-Released under **AGPL-3.0**.
-
-[@OMSociety](https://github.com/OMSociety)
+[OMSociety](https://github.com/OMSociety) maintains this project under the [AGPL-3.0](LICENSE) license. Third-party materials remain under their respective licenses. See [Sources and acknowledgments](NOTICE.md).

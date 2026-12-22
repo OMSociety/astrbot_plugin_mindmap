@@ -163,15 +163,10 @@ draw_flowchart(spec="# 材料处理\nstart [start] 收到材料\ncheck [decision
 
 > **[查看更新日志 →](CHANGELOG.md)**
 
-## 支持与致谢
+## 支持
 
 如果这个插件对你有帮助，欢迎点亮 Star，有问题和建议请提交 [Issue](https://github.com/OMSociety/astrbot_plugin_mindmap/issues) 或 [Pull Request](https://github.com/OMSociety/astrbot_plugin_mindmap/pulls)。
 
-- [AstrBot](https://github.com/AstrBotDevs/AstrBot) 开源聊天机器人框架
-- [Source Han Sans](https://github.com/adobe-fonts/source-han-sans) 思源黑体（SIL Open Font License 1.1，见 `res/fonts/OFL.txt`）
+## 许可证与致谢
 
-## 许可证与作者
-
-本项目采用 **AGPL-3.0** 开源协议。
-
-[@OMSociety](https://github.com/OMSociety)
+本项目由 [OMSociety](https://github.com/OMSociety) 维护，采用 [AGPL-3.0](LICENSE) 许可。第三方内容按各自许可使用。详见[来源与致谢](NOTICE.md)。
